@@ -34,13 +34,17 @@ workflows:
           config = json.load(open(path))
 
           config.pop("_warning", None)
-          config["api_id"] = os.environ["TELEGRAM_API_ID"]
+          config["api_id"] = int(os.environ["TELEGRAM_API_ID"])
           config["api_hash"] = os.environ["TELEGRAM_API_HASH"]
           config["bundle_id"] = os.environ["BUNDLE_ID"]
 
           with open("build-system/wraithgram-configuration.json", "w") as f:
               json.dump(config, f, indent=2)
           PY
+
+      - name: Install Metal Toolchain
+        script: |
+          xcodebuild -downloadComponent MetalToolchain
 
       - name: Build Wraithgram IPA
         script: |
