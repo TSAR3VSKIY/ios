@@ -42,6 +42,13 @@ workflows:
               json.dump(config, f, indent=2)
           PY
 
+      - name: Install ccache
+        script: |
+          if ! command -v ccache >/dev/null 2>&1; then
+            brew install ccache
+          fi
+          ccache --version
+
       - name: Install Metal Toolchain
         script: |
           xcodebuild -downloadComponent MetalToolchain
