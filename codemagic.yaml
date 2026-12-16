@@ -1,0 +1,50 @@
+
+workflows:
+  wraithgram:
+    name: Wraithgram IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+
+    environment:
+      xcode: "27.2"
+      groups:
+        - telegram_api
+      vars:
+        BUNDLE_ID: "com.tsar3vskiy.wraithgram"
+        BUILD_NUMBER: "1"
+
+    scripts:
+      - name: Initialize Git submodules
+        script: |
+          git submodule update --init --recursive
+
+      - name: Check Telegram API credentials
+        script: |
+          if [ -z "${TELEGRAM_API_ID:-}" ] || [ -z "${TELEGRAM_API_HASH:-}" ]; then
+            echo "ERROR: Telegram API credentials are missing."
+            exit 1
+          fi
+
+      - name: Prepare Wraithgram configuration
+        script: |
+          python3 - <<'PY'
+          import json, os
+
+          path = "build-system/wraithgram-configuration.example.json"
+          config = json.load(open(path))
+
+          config.pop("_warning", None)
+          config["api_id"] = os.environ["TELEGRAM_API_ID"]
+          config["api_hash"] = os.environ["TELEGRAM_API_HASH"]
+          config["bundle_id"] = os.environ["BUNDLE_ID"]
+
+          with open("build-system/wraithgram-configuration.json", "w") as f:
+              json.dump(config, f, indent=2)
+          PY
+
+      - name: Build Wraithgram IPA
+        script: |
+          build-system/WGBuildResign.sh "$BUILD_NUMBER"
+
+    artifacts:
+      - build-output/ipa/Wraithgram-for-resign.ipa
